@@ -76,6 +76,9 @@
 
 # Parte 2 – Indice per ingrediente
 
+> Datterini rossi e gialli sono un unico ingrediente; il prosciutto cotto è uno solo.
+> La ricotta vaccina serve anche per il cornicione ripieno, applicabile a tutte le pizze tranne il calzone.
+
 ## Pizze
 | Ingrediente | Pizze |
 |---|---|
@@ -90,8 +93,7 @@
 | Crema di patate | Basilicata |
 | Crema di zucca | Lombardia |
 | Crumble di pane | Lazio |
-| Datterini gialli | Liguria |
-| Datterini rossi | Liguria, Marinara secondo Pizzium |
+| Datterini | Liguria, Marinara secondo Pizzium |
 | Filetti di acciughe del Mediterraneo | Marinara secondo Pizzium |
 | Fior di latte | Piemonte, Friuli Venezia Giulia, Liguria, Emilia Romagna, Toscana, Abruzzo, Basilicata, Calabria, Margherita, Margherita wurstel, 4 Formaggi, Capricciosa special, Diavola |
 | Fonduta di pecorino umbro | Umbria |
@@ -119,11 +121,11 @@
 | Pinoli tostati | Toscana |
 | Pomodori pelati | Abruzzo, Calabria, Sicilia, Margherita, Margherita wurstel, Margherita vegana, Bufalina, Bufalina senza lattosio, Marinara secondo Pizzium, Capricciosa special, Diavola, Calzone napoletano |
 | Porchetta d'Ariccia | Lazio |
-| Prosciutto cotto alla brace alta qualità Lorenzi | Capricciosa special |
+| Prosciutto cotto | Capricciosa special |
 | Prosciutto crudo San Daniele DOP | Friuli Venezia Giulia |
 | Provola affumicata | Lombardia, Umbria, Lazio, Campania, 4 Formaggi, Calzone napoletano |
 | Ricotta salata | Sicilia |
-| Ricotta vaccina | Piemonte, Calzone napoletano |
+| Ricotta vaccina | Piemonte, Calzone napoletano, Cornicione ripieno (tutte le pizze tranne il calzone) |
 | Rucola | Friuli Venezia Giulia |
 | Salame Napoli | Calzone napoletano |
 | Salame piccante | Diavola |
@@ -138,8 +140,7 @@
 |---|---|
 | Crema di funghi champignon | Insalata rustica |
 | Crostini di pane | Insalata Caesar |
-| Datterini gialli | Insalata marinara |
-| Datterini rossi | Insalata Caesar, Insalata marinara |
+| Datterini | Insalata Caesar, Insalata marinara |
 | Filetti di tonno | Insalata marinara |
 | Grana Padano DOP | Insalata Caesar |
 | Guanciale croccante | Insalata rustica |

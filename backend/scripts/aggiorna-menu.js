@@ -7,6 +7,8 @@
 //    Nella card di un ingrediente compaiono i piatti che ne dipendono, cioè
 //    quelli che mancano o scarseggiano quando l'ingrediente è finito o quasi.
 //  - antipasti, primi, secondi e dolci: si contano direttamente, senza collegamenti.
+//  - stock: i vecchi nomi vengono portati sui nuovi (se due card finiscono sullo
+//    stesso nome le quantità si sommano); gli ingredienti non più in menu si eliminano.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
@@ -18,14 +20,20 @@ const MENU_FILE = path.join(__dirname, 'menu_pizzium.md');
 const SEZIONI_CONTATE = { Antipasti: 'antipasto', Primi: 'M.autunno', Secondi: 'M.autunno', Dolci: 'dolci' };
 // sezioni in tabella che possono comparire come piatti collegati agli ingredienti
 const SEZIONI_COLLEGABILI = ['Pizze regionali', 'Pizze classiche', 'Insalate'];
+// voci collegabili che non sono un piatto del menu
+const EXTRA_COLLEGABILI = ['Cornicione ripieno (tutte le pizze tranne il calzone)'];
 
-// Stock: elementi da togliere e vecchi nomi da rinominare (il resto si abbina ignorando maiuscole)
+// Stock: elementi da togliere e vecchi nomi da portare sui nuovi (il resto si abbina ignorando maiuscole)
 const STOCK_DA_ELIMINARE = ['Pollo', 'Lasagna'];
 const STOCK_RINOMINA = {
   'Parmigiana': 'Parmigiana di melanzane',
   'Würstel': 'Wurstel',
   'Pinoli': 'Pinoli tostati',
-  'Prosciutto cotto alla brace': 'Prosciutto cotto alla brace alta qualità Lorenzi',
+  'Datterini rossi': 'Datterini',
+  'Datterini gialli': 'Datterini',
+  'Prosciutto cotto alla brace': 'Prosciutto cotto',
+  'Prosciutto cotto alla brace alta qualità Lorenzi': 'Prosciutto cotto',
+  'Cornicione ripieno di ricotta vaccina': 'Ricotta vaccina',
 };
 
 const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(s => s.trim());
@@ -34,7 +42,7 @@ const isSeparator = line => /^\|[\s|:-]+\|$/.test(line.trim());
 
 function parseMenu(md) {
   const piatti = [];             // { name, categoria }
-  const collegabili = new Set(); // nomi di pizze e insalate
+  const collegabili = new Set(EXTRA_COLLEGABILI); // nomi di pizze e insalate
   const legati = new Map();      // ingrediente -> [piatti]
   let parte = 1, sezione = null, headerVisto = false;
 
@@ -92,11 +100,20 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
     if (strane.length) throw new Error('Categorie inattese nel catalogo, mi fermo: ' + [...new Set(strane.map(x => x.categoria))].join(', '));
 
     // ── piano per lo stock ──────────────────────────────────────────────────
+    const primoPerNome = new Map(); // nome nuovo -> voce del piano che resta
     const stockPiano = stock.map(doc => {
       if (STOCK_DA_ELIMINARE.includes(doc.name)) return { doc, azione: 'elimina' };
       const nuovo = byName.get((STOCK_RINOMINA[doc.name] ?? doc.name).toLowerCase());
-      if (!nuovo) return { doc, azione: 'fuori-menu', name: doc.name, categoria: doc.categoria, legati: undefined };
-      return { doc, azione: 'aggiorna', name: nuovo.name, categoria: nuovo.categoria, legati: nuovo.prodotti_legati };
+      if (!nuovo) {
+        if (doc.categoria === 'ingrediente') return { doc, azione: 'elimina', motivo: 'non più in menu' };
+        return { doc, azione: 'fuori-menu' }; // prodotto aggiunto a mano: non lo tocco
+      }
+      const gia = primoPerNome.get(nuovo.name);
+      if (gia) { gia.count += doc.count ?? 0; gia.uniti.push(doc.name); return { doc, azione: 'unisci', in: nuovo.name }; }
+      const voce = { doc, azione: 'aggiorna', name: nuovo.name, categoria: nuovo.categoria, legati: nuovo.prodotti_legati,
+                     count: doc.count ?? 0, uniti: [] };
+      primoPerNome.set(nuovo.name, voce);
+      return voce;
     });
 
     // ── report ──────────────────────────────────────────────────────────────
@@ -106,9 +123,10 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
     for (const cat of new Set(piatti.map(p => p.categoria))) log(`  ${cat}: ${piatti.filter(p => p.categoria === cat).length}`);
     log('\nStock:');
     for (const p of stockPiano) {
-      if (p.azione === 'elimina') log(`  ELIMINA     ${p.doc.name} (count ${p.doc.count})`);
-      else if (p.azione === 'fuori-menu') log(`  FUORI MENU  ${p.doc.name} (count ${p.doc.count}) -> resta, senza piatti collegati`);
-      else log(`  AGGIORNA    ${p.doc.name}${p.name !== p.doc.name ? ' -> ' + p.name : ''} (count ${p.doc.count}) legati=${JSON.stringify(p.legati ?? [])}`);
+      if (p.azione === 'elimina') log(`  ELIMINA     ${p.doc.name} (count ${p.doc.count})${p.motivo ? ' – ' + p.motivo : ''}`);
+      else if (p.azione === 'unisci') log(`  UNISCI      ${p.doc.name} (count ${p.doc.count}) -> ${p.in}`);
+      else if (p.azione === 'fuori-menu') log(`  NON TOCCATO ${p.doc.name} [${p.doc.categoria ?? '-'}] (count ${p.doc.count}) – non è nel menu`);
+      else log(`  AGGIORNA    ${p.doc.name}${p.name !== p.doc.name ? ' -> ' + p.name : ''} (count ${p.doc.count}${p.uniti.length ? ' + ' + p.uniti.join(', ') + ' = ' + p.count : ''}) legati=${JSON.stringify(p.legati ?? [])}`);
     }
     const vecchiNomi = new Set(vecchioCatalogo.map(x => x.name.toLowerCase()));
     log('\nRimossi dal catalogo:', vecchioCatalogo.filter(x => !byName.has(x.name.toLowerCase())).map(x => x.name).join(', ') || '-');
@@ -128,8 +146,9 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
     log(`Catalogo: inseriti ${ins.insertedCount}, eliminati ${del.deletedCount}`);
 
     for (const p of stockPiano) {
-      if (p.azione === 'elimina') { await colStock.deleteOne({ _id: p.doc._id }); continue; }
-      const upd = { $set: { name: p.name, categoria: p.categoria } };
+      if (p.azione === 'elimina' || p.azione === 'unisci') { await colStock.deleteOne({ _id: p.doc._id }); continue; }
+      if (p.azione === 'fuori-menu') continue;
+      const upd = { $set: { name: p.name, categoria: p.categoria, count: p.count } };
       if (p.legati && p.legati.length) upd.$set.prodotti_legati = p.legati;
       else upd.$unset = { prodotti_legati: '' };
       await colStock.updateOne({ _id: p.doc._id }, upd);
