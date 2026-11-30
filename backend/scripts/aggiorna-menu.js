@@ -3,10 +3,13 @@
 //   node scripts/aggiorna-menu.js --apply    -> backup + scrittura
 //
 // Regole:
-//  - ingredienti: collegati SOLO a pizze e insalate (indice "Parte 2" del menu).
+//  - ingredienti: collegati a pizze, insalate e antipasti (indice "Parte 2" del menu).
 //    Nella card di un ingrediente compaiono i piatti che ne dipendono, cioè
 //    quelli che mancano o scarseggiano quando l'ingrediente è finito o quasi.
-//  - antipasti, primi, secondi e dolci: si contano direttamente, senza collegamenti.
+//  - antipasti, primi, secondi, contorni, baciate e dolci: si contano direttamente,
+//    senza collegamenti. Un contorno che ha lo stesso nome di un ingrediente
+//    (Patate al forno) non diventa una seconda card: finisce tra i piatti
+//    collegati di quell'ingrediente.
 //  - stock: i vecchi nomi vengono portati sui nuovi (se due card finiscono sullo
 //    stesso nome le quantità si sommano); gli ingredienti non più in menu si eliminano.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -17,9 +20,12 @@ const { MongoClient } = require('mongodb');
 const MENU_FILE = path.join(__dirname, 'menu_pizzium.md');
 
 // sezione del menu -> categoria nel catalogo (le categorie sono quelle già usate dall'app)
-const SEZIONI_CONTATE = { Antipasti: 'antipasto', Primi: 'M.autunno', Secondi: 'M.autunno', Dolci: 'dolci' };
-// sezioni in tabella che possono comparire come piatti collegati agli ingredienti
-const SEZIONI_COLLEGABILI = ['Pizze regionali', 'Pizze classiche', 'Insalate'];
+const SEZIONI_CONTATE = {
+  Antipasti: 'antipasto', Primi: 'M.autunno', Secondi: 'M.autunno',
+  Contorni: 'contorni', Baciate: 'baciate', Dolci: 'dolci',
+};
+// sezioni i cui piatti possono comparire come collegati agli ingredienti
+const SEZIONI_COLLEGABILI = ['Pizze regionali', 'Pizze classiche', 'Insalate', 'Antipasti'];
 // voci collegabili che non sono un piatto del menu
 const EXTRA_COLLEGABILI = ['Cornicione ripieno (tutte le pizze tranne il calzone)'];
 
@@ -34,6 +40,10 @@ const STOCK_RINOMINA = {
   'Prosciutto cotto alla brace': 'Prosciutto cotto',
   'Prosciutto cotto alla brace alta qualità Lorenzi': 'Prosciutto cotto',
   'Cornicione ripieno di ricotta vaccina': 'Ricotta vaccina',
+  'Pepe macinato': 'Pepe nero',
+  'Guanciale amatriciano stagionato': 'Guanciale',
+  'Guanciale croccante': 'Guanciale',
+  'Mozzarella di bufala campana DOP': 'Mozzarella di bufala DOP',
 };
 
 const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(s => s.trim());
@@ -53,8 +63,11 @@ function parseMenu(md) {
     if (!sezione) continue;
 
     if (parte === 1) {
-      if (SEZIONI_CONTATE[sezione] && line.startsWith('- '))
-        piatti.push({ name: line.slice(2).trim(), categoria: SEZIONI_CONTATE[sezione] });
+      if (SEZIONI_CONTATE[sezione] && line.startsWith('- ')) {
+        const name = line.slice(2).trim();
+        piatti.push({ name, categoria: SEZIONI_CONTATE[sezione] });
+        if (SEZIONI_COLLEGABILI.includes(sezione)) collegabili.add(name);
+      }
       if (SEZIONI_COLLEGABILI.includes(sezione) && isTableRow(line) && !isSeparator(line)) {
         if (!headerVisto) { headerVisto = true; continue; }
         collegabili.add(cells(line)[0]);
@@ -71,14 +84,23 @@ function parseMenu(md) {
 
   const ingredienti = [...legati].map(([name, prodotti_legati]) => ({ name, categoria: 'ingrediente', prodotti_legati }));
   const sconosciuti = ingredienti.flatMap(i => i.prodotti_legati.filter(p => !collegabili.has(p)).map(p => `${i.name} -> ${p}`));
-  if (sconosciuti.length) throw new Error('Nell\'indice ci sono piatti che non sono tra pizze/insalate:\n  ' + sconosciuti.join('\n  '));
+  if (sconosciuti.length) throw new Error('Nell\'indice ci sono piatti che non sono nel menu (pizze/insalate/antipasti):\n  ' + sconosciuti.join('\n  '));
 
-  const catalogo = [...ingredienti, ...piatti];
+  // contorno con lo stesso nome di un ingrediente: stessa card, il contorno va tra i collegati
+  const ingrPerNome = new Map(ingredienti.map(i => [i.name.toLowerCase(), i]));
+  const piattiContati = piatti.filter(p => {
+    const ingr = ingrPerNome.get(p.name.toLowerCase());
+    if (!ingr) return true;
+    ingr.prodotti_legati.push(`${p.name} (${p.categoria === 'contorni' ? 'contorno' : p.categoria})`);
+    return false;
+  });
+
+  const catalogo = [...ingredienti, ...piattiContati];
   const nomi = catalogo.map(x => x.name.toLowerCase());
   const dup = catalogo.filter((x, i) => nomi.indexOf(x.name.toLowerCase()) !== i).map(x => x.name);
   if (dup.length) throw new Error('Nomi duplicati nel catalogo: ' + dup.join(', '));
 
-  return { ingredienti, piatti, catalogo };
+  return { ingredienti, piatti: piattiContati, catalogo };
 }
 
 async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAME || 'contatore', apply = false,

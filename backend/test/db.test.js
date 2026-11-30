@@ -111,14 +111,16 @@ test('prodotti: crea, aggiorna, sincronizza categorie, elimina', async () => {
   assert.equal(await mock.db.collection('prodotti').countDocuments({ name: 'Frittatina classica' }), 0);
 });
 
-test('catalogo: ingredienti collegati solo a pizze/insalate, piatti contati senza collegamenti', async () => {
+test('catalogo: ingredienti collegati a pizze/insalate/antipasti, piatti contati senza collegamenti', async () => {
   const token = await login('staff', 'staff123');
   const cat = (await api('GET', '/api/prodotti-disponibili', { token })).body;
   const ingr = cat.find(x => x.name === 'Fior di latte');
   assert.equal(ingr.categoria, 'ingrediente');
   assert.ok(ingr.prodotti_legati.includes('Margherita'));
+  assert.ok(ingr.prodotti_legati.includes('Frittatina classica'));
+  assert.equal(cat.filter(x => x.name === 'Patate al forno').length, 1); // contorno = ingrediente
   for (const p of cat.filter(x => x.categoria !== 'ingrediente')) assert.equal(p.prodotti_legati, undefined, p.name);
-  assert.deepEqual(new Set(cat.map(x => x.categoria)), new Set(['ingrediente', 'antipasto', 'M.autunno', 'dolci']));
+  assert.deepEqual(new Set(cat.map(x => x.categoria)), new Set(['ingrediente', 'antipasto', 'M.autunno', 'contorni', 'baciate', 'dolci']));
   // la card dell'ingrediente finito porta con sé i piatti che ne dipendono
   const stock = (await api('GET', '/api/prodotti', { token })).body;
   const finito = stock.find(x => x.name === 'Fior di latte');

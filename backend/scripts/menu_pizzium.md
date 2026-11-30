@@ -76,7 +76,11 @@
 
 # Parte 2 – Indice per ingrediente
 
-> Datterini rossi e gialli sono un unico ingrediente; il prosciutto cotto è uno solo.
+> Sono un unico ingrediente: datterini rossi e gialli; prosciutto cotto; pepe nero e macinato;
+> guanciale amatriciano e croccante; mozzarella di bufala DOP e campana DOP.
+> Salsiccia (suino) e salsiccia fassona (manzo) restano distinte.
+> Contorni e baciate si contano direttamente; un contorno con lo stesso nome di un ingrediente
+> (Patate al forno) è la stessa card dell'ingrediente.
 > La ricotta vaccina serve anche per il cornicione ripieno, applicabile a tutte le pizze tranne il calzone.
 
 ## Pizze
@@ -102,7 +106,7 @@
 | Gorgonzola dolce DOP | Lombardia, 4 Formaggi |
 | Grana Padano DOP | Friuli Venezia Giulia, Margherita, Bufalina, 4 Formaggi, Calzone napoletano |
 | Granella di pistacchio | Emilia Romagna |
-| Guanciale amatriciano stagionato | Abruzzo, Basilicata |
+| Guanciale | Abruzzo, Basilicata |
 | Melanzane fritte | Sicilia |
 | Mortadella Bologna IGP | Emilia Romagna |
 | Mozzarella di bufala DOP | Bufalina |
@@ -114,8 +118,7 @@
 | Passata di pomodori gialli | Puglia |
 | Patate al forno | Toscana, Umbria |
 | Pecorino grattugiato | Abruzzo |
-| Pepe macinato | Abruzzo |
-| Pepe nero | Piemonte, Lombardia, Calzone napoletano |
+| Pepe nero | Piemonte, Lombardia, Calzone napoletano, Abruzzo |
 | Peperone crusco | Basilicata |
 | Pesto di basilico | Liguria |
 | Pinoli tostati | Toscana |
@@ -135,6 +138,20 @@
 | Wurstel | Margherita wurstel |
 | Zucchine fritte | Toscana |
 
+## Antipasti
+| Ingrediente | Antipasti |
+|---|---|
+| Caciocavallo | Tagliere da condividere |
+| Carciofini sott'olio | Tagliere da condividere |
+| Datterini | Bruschetta con datterini rossi |
+| Fior di latte | Frittatina classica |
+| Mozzarella di bufala DOP | Prosciutto crudo San Daniele DOP e mozzarella di bufala campana DOP |
+| Olive taggiasche | Tagliere da condividere |
+| Prosciutto cotto | Frittatina classica |
+| Prosciutto crudo San Daniele DOP | Tagliere da condividere, Prosciutto crudo San Daniele DOP e mozzarella di bufala campana DOP |
+| Salame Napoli | Crocchè Napoli, Tagliere da condividere |
+| Zucchine fritte | Bruschetta con stracciatella pugliese e zucchine fritte |
+
 ## Insalate
 | Ingrediente | Insalate |
 |---|---|
@@ -143,7 +160,7 @@
 | Datterini | Insalata Caesar, Insalata marinara |
 | Filetti di tonno | Insalata marinara |
 | Grana Padano DOP | Insalata Caesar |
-| Guanciale croccante | Insalata rustica |
+| Guanciale | Insalata rustica |
 | Misticanza | Insalata Caesar, Insalata marinara |
 | Noci | Insalata rustica |
 | Olive taggiasche | Insalata marinara |
