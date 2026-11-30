@@ -5,7 +5,9 @@
 // (~70 MB, poi resta in cache). Per usare un mongod già installato:
 //   MONGOMS_SYSTEM_BINARY=/percorso/mongod
 const { MongoMemoryServer } = require('mongodb-memory-server');
+const fs = require('fs');
 const { MongoClient, ObjectId } = require('mongodb');
+const { parseMenu, MENU_FILE } = require('../scripts/aggiorna-menu');
 
 const DB_NAME = 'contatore_test';
 
@@ -24,14 +26,15 @@ async function seed(db) {
     { nome: 'Riordinare tavoli', categoria: 'Tavolo',    order: 2, completato: false, sotto_task: [] },
     { nome: 'Inventario bibite', categoria: 'Magazzino', order: 3, completato: true,  sotto_task: [] },
   ]);
-  await db.collection('prodotti_disponibili').insertMany([
-    { name: 'Mozzarella',  categoria: 'ingredienti' },
-    { name: 'Tiramisù',    categoria: 'dolci' },
-    { name: 'Crocchè Napoli', categoria: 'antipasto' },
-  ]);
+  // Catalogo vero, letto da scripts/menu_pizzium.md
+  const { catalogo } = parseMenu(fs.readFileSync(MENU_FILE, 'utf8'));
+  await db.collection('prodotti_disponibili').insertMany(catalogo.map(x => ({ ...x })));
+  const legati = name => catalogo.find(x => x.name === name).prodotti_legati;
   await db.collection('prodotti').insertMany([
-    { name: 'Mozzarella', count: 10, categoria: null, createdAt: now },
-    { name: 'Tiramisù',   count: 4,  categoria: 'dolci', createdAt: now },
+    { name: 'Fior di latte',     count: 0, categoria: 'ingrediente', prodotti_legati: legati('Fior di latte'), createdAt: now },
+    { name: 'Provola affumicata', count: 2, categoria: 'ingrediente', prodotti_legati: legati('Provola affumicata'), createdAt: now },
+    { name: 'Tiramisù',          count: 4, categoria: 'dolci',     createdAt: now },
+    { name: 'Crocchè Napoli',    count: 6, categoria: null,        createdAt: now },
   ]);
   await db.collection('segnalazioni').insertOne({
     categoria: 'Cucina', testo: 'Lampada rotta', autoreId: String(ACCOUNTS.staff._id),

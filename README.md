@@ -30,3 +30,18 @@ npm run dev:mock   # avvia il backend su http://localhost:3000 col DB simulato
 Utenti di prova: `admin` / `admin123` (admin, permesso chiusura, PIN chiusura `1234`) e `staff` / `staff123`.
 Al primo avvio viene scaricato il binario di MongoDB (~70 MB, poi resta in cache);
 per usare un `mongod` già installato: `MONGOMS_SYSTEM_BINARY=/percorso/mongod npm test`.
+
+## Menu e ingredienti
+
+Il catalogo dell'app nasce da `backend/scripts/menu_pizzium.md`:
+- **ingredienti**: collegati solo a pizze e insalate (indice "Parte 2"). La card di un ingrediente
+  elenca i piatti che mancano o scarseggiano quando l'ingrediente è finito o quasi;
+- **antipasti, primi, secondi, dolci**: si conta direttamente quanti ne restano, senza collegamenti.
+
+Per allineare il database dopo aver modificato il menu:
+
+```bash
+cd backend
+node scripts/aggiorna-menu.js           # anteprima, non scrive nulla
+node scripts/aggiorna-menu.js --apply   # backup in scripts/backup-*.json + scrittura
+```

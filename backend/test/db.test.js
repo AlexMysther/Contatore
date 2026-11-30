@@ -94,13 +94,13 @@ test('utenti/me e accounts leggono dal DB senza esporre password', async () => {
 
 test('prodotti: crea, aggiorna, sincronizza categorie, elimina', async () => {
   const token = await login('staff', 'staff123');
-  const created = await api('POST', '/api/prodotti', { token, body: { name: 'Crocchè Napoli', count: 3 } });
+  const created = await api('POST', '/api/prodotti', { token, body: { name: 'Frittatina classica', count: 3 } });
   assert.equal(created.status, 200);
   const id = created.body._id;
 
   await api('PATCH', `/api/prodotti/${id}`, { token, body: { count: 7 } });
   const sync = await api('POST', '/api/prodotti/sync-categorie', { token });
-  assert.equal(sync.body.updated, 2); // Mozzarella + Crocchè avevano categoria null
+  assert.equal(sync.body.updated, 2); // Crocchè (seed) + Frittatina avevano categoria null
 
   const list = (await api('GET', '/api/prodotti', { token })).body;
   const p = list.find(x => x._id === id);
@@ -108,7 +108,22 @@ test('prodotti: crea, aggiorna, sincronizza categorie, elimina', async () => {
   assert.equal(p.categoria, 'antipasto');
 
   await api('DELETE', `/api/prodotti/${id}`, { token });
-  assert.equal(await mock.db.collection('prodotti').countDocuments({ name: 'Crocchè Napoli' }), 0);
+  assert.equal(await mock.db.collection('prodotti').countDocuments({ name: 'Frittatina classica' }), 0);
+});
+
+test('catalogo: ingredienti collegati solo a pizze/insalate, piatti contati senza collegamenti', async () => {
+  const token = await login('staff', 'staff123');
+  const cat = (await api('GET', '/api/prodotti-disponibili', { token })).body;
+  const ingr = cat.find(x => x.name === 'Fior di latte');
+  assert.equal(ingr.categoria, 'ingrediente');
+  assert.ok(ingr.prodotti_legati.includes('Margherita'));
+  for (const p of cat.filter(x => x.categoria !== 'ingrediente')) assert.equal(p.prodotti_legati, undefined, p.name);
+  assert.deepEqual(new Set(cat.map(x => x.categoria)), new Set(['ingrediente', 'antipasto', 'M.autunno', 'dolci']));
+  // la card dell'ingrediente finito porta con sé i piatti che ne dipendono
+  const stock = (await api('GET', '/api/prodotti', { token })).body;
+  const finito = stock.find(x => x.name === 'Fior di latte');
+  assert.equal(finito.count, 0);
+  assert.ok(finito.prodotti_legati.includes('Diavola'));
 });
 
 test('chores: elenco ordinato e aggiornamento', async () => {
