@@ -7,6 +7,8 @@ const { WebSocketServer } = require('ws');
 const { MongoClient, ObjectId } = require('mongodb');
 const cloudinary = require('cloudinary').v2;
 const multer     = require('multer');
+const fs         = require('fs');
+const { parseMenu, MENU_FILE } = require('./scripts/aggiorna-menu');
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -71,16 +73,11 @@ async function connect() {
 
   const dolciCount = await db.collection('dolci').countDocuments();
   if (dolciCount === 0) {
-    await db.collection('dolci').insertMany([
-      { nome: 'Sorbetto di Limone',    createdAt: new Date() },
-      { nome: 'Baciata alla Nutella',  createdAt: new Date() },
-      { nome: 'Cannolo Siciliano',     createdAt: new Date() },
-      { nome: 'Tortino Cuore Caldo',   createdAt: new Date() },
-      { nome: 'Delizia di Limone',     createdAt: new Date() },
-      { nome: 'Cheesecake',            createdAt: new Date() },
-      { nome: 'Tiramisù',              createdAt: new Date() },
-      { nome: 'Pastiera Napoletana',   createdAt: new Date() },
-    ]);
+    // i dolci del menu (scripts/menu_pizzium.md)
+    const { piatti } = parseMenu(fs.readFileSync(MENU_FILE, 'utf8'));
+    await db.collection('dolci').insertMany(
+      piatti.filter(p => p.categoria === 'dolci').map(p => ({ nome: p.name, createdAt: new Date() }))
+    );
     console.log('Dolci inizializzati');
   }
 }

@@ -13,6 +13,8 @@ export const CAT_COLORS: Record<string, { bg: string; border: string; text: stri
   dolci:       { bg: '#EAF3FC', border: '#C6DCF2', text: '#2F6690' },
   bevanda:     { bg: '#F3EBF7', border: '#DCC7E7', text: '#6F3C8A' },
   'M.autunno': { bg: AMBER_TINT, border: AMBER_LINE, text: AMBER },
+  contorni:    { bg: '#F5F3E4', border: '#E2DDB4', text: '#6B6416' },
+  baciate:     { bg: '#F7EEE6', border: '#E8D3C0', text: '#7A4A26' },
   ingrediente: { bg: '#F0F7EC', border: '#CDE6CE', text: '#3A7D44' },
 };
 export const DEFAULT_COLOR = CAT_COLORS.antipasto;

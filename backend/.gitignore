@@ -1,3 +1,4 @@
 .env
 node_modules/
 seed_prodotti_disponibili.js
+scripts/backup-*.json
