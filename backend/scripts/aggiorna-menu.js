@@ -17,7 +17,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
-const { MongoClient } = require('mongodb');
+const { MongoClient, BSON } = require('mongodb');
 
 const MENU_FILE = path.join(__dirname, 'menu_pizzium.md');
 
@@ -175,8 +175,9 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
     // ── backup ──────────────────────────────────────────────────────────────
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const backupFile = path.join(backupDir, `backup-${stamp}.json`);
-    fs.writeFileSync(backupFile, JSON.stringify({ prodotti_disponibili: vecchioCatalogo, prodotti: stock, dolci: dolciDb,
-      fidelity: await db.collection('settings').findOne({ _id: 'fidelity' }) }, null, 2));
+    // EJSON conserva ObjectId e date: il file si ripristina con scripts/ripristina-backup.js
+    fs.writeFileSync(backupFile, BSON.EJSON.stringify({ prodotti_disponibili: vecchioCatalogo, prodotti: stock, dolci: dolciDb,
+      fidelity: await db.collection('settings').findOne({ _id: 'fidelity' }) }, null, 2, { relaxed: false }));
     log('\nBackup scritto:', backupFile);
 
     // ── scrittura: prima inserisco i nuovi, poi tolgo i vecchi ──────────────

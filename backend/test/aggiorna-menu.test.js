@@ -6,8 +6,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { startMockDb } = require('./mock-db');
 const { main } = require('../scripts/aggiorna-menu');
+const { ripristina } = require('../scripts/ripristina-backup');
 
-let mock, tmp;
+let mock, tmp, backup;
 const quiet = () => {};
 
 before(async () => {
@@ -56,6 +57,7 @@ test('dry-run non modifica nulla', async () => {
 test('--apply migra catalogo e stock con backup', async () => {
   const { backupFile } = await main({ uri: mock.uri, dbName: mock.dbName, apply: true, backupDir: tmp, log: quiet });
   assert.ok(fs.existsSync(backupFile));
+  backup = backupFile;
 
   const cat = await mock.db.collection('prodotti_disponibili').find().toArray();
   assert.equal(cat.length, 79);
@@ -89,4 +91,15 @@ test('--apply migra catalogo e stock con backup', async () => {
   assert.equal(fid.selectedIds.length, 2);                                      // Sorbetto tolto dalle scelte
   assert.equal(stock['Frittatina classica'].count, 5);                          // piatto contato direttamente
   assert.equal(stock['Frittatina classica'].prodotti_legati, undefined);
+});
+
+test('il backup riporta il DB esattamente com\'era', async () => {
+  await ripristina({ file: backup, uri: mock.uri, dbName: mock.dbName, apply: true, log: quiet });
+  const stock = await mock.db.collection('prodotti').find().toArray();
+  assert.equal(stock.length, 13);
+  assert.ok(stock.find(x => x.name === 'Besciamella'));
+  assert.equal(typeof stock[0]._id, 'object');                                  // ObjectId, non stringa
+  assert.equal(await mock.db.collection('prodotti_disponibili').countDocuments(), 4);
+  assert.equal(await mock.db.collection('dolci').countDocuments(), 4);
+  assert.equal((await mock.db.collection('settings').findOne({ _id: 'fidelity' })).selectedIds.length, 3);
 });
