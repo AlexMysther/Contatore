@@ -60,7 +60,8 @@ test('--apply migra catalogo e stock con backup', async () => {
   backup = backupFile;
 
   const cat = await mock.db.collection('prodotti_disponibili').find().toArray();
-  assert.equal(cat.length, 79);
+  assert.equal(cat.length, 82);
+  assert.equal(cat.find(x => x.name === 'Insalata Caesar').categoria, 'M.autunno');
   assert.deepEqual(cat.find(x => x.name === 'Fior di latte').prodotti_legati.slice(-2),
     ['Frittatina classica', 'Baciata cotto e fior di latte']);
   assert.ok(!cat.some(x => x.name === 'Besciamella'));

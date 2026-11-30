@@ -6,7 +6,7 @@
 //  - ingredienti: collegati a pizze, insalate, antipasti e baciate (indice "Parte 2" del menu).
 //    Nella card di un ingrediente compaiono i piatti che ne dipendono, cioè
 //    quelli che mancano o scarseggiano quando l'ingrediente è finito o quasi.
-//  - antipasti, primi, secondi, contorni, baciate e dolci: si contano direttamente,
+//  - antipasti, primi, secondi, insalate, contorni, baciate e dolci: si contano direttamente,
 //    senza collegamenti. Un contorno che ha lo stesso nome di un ingrediente
 //    (Patate al forno) non diventa una seconda card: finisce tra i piatti
 //    collegati di quell'ingrediente.
@@ -23,7 +23,7 @@ const MENU_FILE = path.join(__dirname, 'menu_pizzium.md');
 
 // sezione del menu -> categoria nel catalogo (le categorie sono quelle già usate dall'app)
 const SEZIONI_CONTATE = {
-  Antipasti: 'antipasto', Primi: 'M.autunno', Secondi: 'M.autunno',
+  Antipasti: 'antipasto', Primi: 'M.autunno', Secondi: 'M.autunno', Insalate: 'M.autunno',
   Contorni: 'contorni', Baciate: 'baciate', Dolci: 'dolci',
 };
 // sezioni i cui piatti possono comparire come collegati agli ingredienti
@@ -73,6 +73,8 @@ function parseMenu(md) {
       if (SEZIONI_COLLEGABILI.includes(sezione) && isTableRow(line) && !isSeparator(line)) {
         if (!headerVisto) { headerVisto = true; continue; }
         collegabili.add(cells(line)[0]);
+        // sezioni in tabella che si contano anche (le insalate, in M.autunno)
+        if (SEZIONI_CONTATE[sezione]) piatti.push({ name: cells(line)[0], categoria: SEZIONI_CONTATE[sezione] });
       }
     } else if (isTableRow(line) && !isSeparator(line)) {
       if (!headerVisto) { headerVisto = true; continue; }

@@ -1,8 +1,14 @@
 # Migrazione del menu Pizzium sul database di produzione
 
 Questo file serve per portare sul **database reale** (MongoDB su Railway) le modifiche al catalogo
-preparate nel branch `claude/nifty-carson-6qz2yh`. Finora tutto è stato provato solo sul
-database simulato: **il database di produzione non è ancora stato toccato.**
+preparate nel branch `claude/nifty-carson-6qz2yh`.
+
+> **Stato: migrazione applicata il 30/11/2026** sul database `Pizzium_Tunisia` (indicato da `DB_NAME`
+> nel `.env`). Catalogo da 101 a **82 voci**: rispetto a quanto scritto sotto, anche le 3 insalate
+> si contano, nella categoria M.autunno (che raggruppa primi, secondi e insalate), quindi
+> M.autunno ha 7 voci. Lo stock aveva solo 3 card (nessun ingrediente). Fidelity: 4 posti con
+> Cheesecake, Tiramisù, Nuvole golose, Cannolo siciliano. Il backup è rimasto in locale
+> (`backend/scripts/backup-2026-11-30T17-39-56-622Z.json`, escluso da git).
 
 Puoi seguirlo a mano oppure aprirlo in Visual Studio Code con Claude Code e chiedere:
 > «Leggi MIGRAZIONE_MENU.md e guidami nella migrazione del database.»
