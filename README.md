@@ -34,7 +34,7 @@ per usare un `mongod` già installato: `MONGOMS_SYSTEM_BINARY=/percorso/mongod n
 ## Menu e ingredienti
 
 Il catalogo dell'app nasce da `backend/scripts/menu_pizzium.md`:
-- **ingredienti**: collegati a pizze, insalate e antipasti (indice "Parte 2"; la ricotta vaccina anche al
+- **ingredienti**: collegati a pizze, insalate, antipasti e baciate (indice "Parte 2"; la ricotta vaccina anche al
   cornicione ripieno). La card di un ingrediente
   elenca i piatti che mancano o scarseggiano quando l'ingrediente è finito o quasi;
 - **antipasti, primi, secondi, contorni, baciate, dolci**: si conta direttamente quanti ne restano,
@@ -42,7 +42,8 @@ Il catalogo dell'app nasce da `backend/scripts/menu_pizzium.md`:
 
 Nello stock i vecchi nomi passano sui nuovi (es. Cornicione ripieno di ricotta vaccina → Ricotta vaccina,
 quantità sommate) e gli ingredienti non più in menu vengono eliminati; i prodotti aggiunti a mano
-con altre categorie non vengono toccati.
+con altre categorie non vengono toccati. I dolci della Fidelity diventano quelli del menu
+(i vecchi vengono eliminati e tolti dalle scelte).
 
 Per allineare il database dopo aver modificato il menu:
 

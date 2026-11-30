@@ -55,9 +55,10 @@ after(async () => {
   await mock?.stop();
 });
 
-test('connessione al DB: il backend inizializza categorie e dolci', async () => {
+test('connessione al DB: il backend inizializza categorie e dolci del menu', async () => {
   assert.equal(await mock.db.collection('categorie').countDocuments(), 5);
-  assert.equal(await mock.db.collection('dolci').countDocuments(), 8);
+  const dolci = (await mock.db.collection('dolci').find().toArray()).map(d => d.nome);
+  assert.deepEqual(dolci, ['Cheesecake', 'Tiramisù', 'Nuvole golose', 'Cannolo siciliano', 'Caprese']);
 });
 
 test('login: credenziali giuste, sbagliate e account disattivato', async () => {

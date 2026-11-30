@@ -3,7 +3,7 @@
 //   node scripts/aggiorna-menu.js --apply    -> backup + scrittura
 //
 // Regole:
-//  - ingredienti: collegati a pizze, insalate e antipasti (indice "Parte 2" del menu).
+//  - ingredienti: collegati a pizze, insalate, antipasti e baciate (indice "Parte 2" del menu).
 //    Nella card di un ingrediente compaiono i piatti che ne dipendono, cioè
 //    quelli che mancano o scarseggiano quando l'ingrediente è finito o quasi.
 //  - antipasti, primi, secondi, contorni, baciate e dolci: si contano direttamente,
@@ -12,6 +12,8 @@
 //    collegati di quell'ingrediente.
 //  - stock: i vecchi nomi vengono portati sui nuovi (se due card finiscono sullo
 //    stesso nome le quantità si sommano); gli ingredienti non più in menu si eliminano.
+//  - dolci della Fidelity (collezione 'dolci'): diventano i dolci del menu; i vecchi
+//    si eliminano e spariscono anche dalle scelte della Fidelity.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
@@ -25,7 +27,7 @@ const SEZIONI_CONTATE = {
   Contorni: 'contorni', Baciate: 'baciate', Dolci: 'dolci',
 };
 // sezioni i cui piatti possono comparire come collegati agli ingredienti
-const SEZIONI_COLLEGABILI = ['Pizze regionali', 'Pizze classiche', 'Insalate', 'Antipasti'];
+const SEZIONI_COLLEGABILI = ['Pizze regionali', 'Pizze classiche', 'Insalate', 'Antipasti', 'Baciate'];
 // voci collegabili che non sono un piatto del menu
 const EXTRA_COLLEGABILI = ['Cornicione ripieno (tutte le pizze tranne il calzone)'];
 
@@ -84,7 +86,7 @@ function parseMenu(md) {
 
   const ingredienti = [...legati].map(([name, prodotti_legati]) => ({ name, categoria: 'ingrediente', prodotti_legati }));
   const sconosciuti = ingredienti.flatMap(i => i.prodotti_legati.filter(p => !collegabili.has(p)).map(p => `${i.name} -> ${p}`));
-  if (sconosciuti.length) throw new Error('Nell\'indice ci sono piatti che non sono nel menu (pizze/insalate/antipasti):\n  ' + sconosciuti.join('\n  '));
+  if (sconosciuti.length) throw new Error('Nell\'indice ci sono piatti che non sono nel menu (pizze/insalate/antipasti/baciate):\n  ' + sconosciuti.join('\n  '));
 
   // contorno con lo stesso nome di un ingrediente: stessa card, il contorno va tra i collegati
   const ingrPerNome = new Map(ingredienti.map(i => [i.name.toLowerCase(), i]));
@@ -138,6 +140,15 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
       return voce;
     });
 
+    // ── piano per i dolci della Fidelity ────────────────────────────────────
+    const colDolci = db.collection('dolci');
+    const dolciMenu = piatti.filter(p => p.categoria === 'dolci').map(p => p.name);
+    const dolciDb = await colDolci.find().toArray();
+    const dolciDaTogliere = dolciDb.filter(d => !dolciMenu.some(n => n.toLowerCase() === d.nome.toLowerCase()));
+    const dolciDaRinominare = dolciDb.map(d => ({ d, nome: dolciMenu.find(n => n.toLowerCase() === d.nome.toLowerCase()) }))
+      .filter(x => x.nome && x.nome !== x.d.nome);
+    const dolciDaAggiungere = dolciMenu.filter(n => !dolciDb.some(d => d.nome.toLowerCase() === n.toLowerCase()));
+
     // ── report ──────────────────────────────────────────────────────────────
     log(`DB: ${db.databaseName}  (${apply ? 'APPLY' : 'DRY-RUN'})`);
     log(`Catalogo attuale: ${vecchioCatalogo.length} voci -> nuovo: ${catalogo.length} voci`);
@@ -150,6 +161,11 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
       else if (p.azione === 'fuori-menu') log(`  NON TOCCATO ${p.doc.name} [${p.doc.categoria ?? '-'}] (count ${p.doc.count}) – non è nel menu`);
       else log(`  AGGIORNA    ${p.doc.name}${p.name !== p.doc.name ? ' -> ' + p.name : ''} (count ${p.doc.count}${p.uniti.length ? ' + ' + p.uniti.join(', ') + ' = ' + p.count : ''}) legati=${JSON.stringify(p.legati ?? [])}`);
     }
+    log('\nDolci Fidelity:');
+    for (const d of dolciDaTogliere) log(`  ELIMINA     ${d.nome}`);
+    for (const x of dolciDaRinominare) log(`  RINOMINA    ${x.d.nome} -> ${x.nome}`);
+    for (const n of dolciDaAggiungere) log(`  AGGIUNGI    ${n}`);
+    if (!dolciDaTogliere.length && !dolciDaRinominare.length && !dolciDaAggiungere.length) log('  già allineati');
     const vecchiNomi = new Set(vecchioCatalogo.map(x => x.name.toLowerCase()));
     log('\nRimossi dal catalogo:', vecchioCatalogo.filter(x => !byName.has(x.name.toLowerCase())).map(x => x.name).join(', ') || '-');
     log('Aggiunti al catalogo:', catalogo.filter(x => !vecchiNomi.has(x.name.toLowerCase())).map(x => x.name).join(', ') || '-');
@@ -159,7 +175,8 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
     // ── backup ──────────────────────────────────────────────────────────────
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const backupFile = path.join(backupDir, `backup-${stamp}.json`);
-    fs.writeFileSync(backupFile, JSON.stringify({ prodotti_disponibili: vecchioCatalogo, prodotti: stock }, null, 2));
+    fs.writeFileSync(backupFile, JSON.stringify({ prodotti_disponibili: vecchioCatalogo, prodotti: stock, dolci: dolciDb,
+      fidelity: await db.collection('settings').findOne({ _id: 'fidelity' }) }, null, 2));
     log('\nBackup scritto:', backupFile);
 
     // ── scrittura: prima inserisco i nuovi, poi tolgo i vecchi ──────────────
@@ -176,6 +193,16 @@ async function main({ uri = process.env.MONGODB_URI, dbName = process.env.DB_NAM
       await colStock.updateOne({ _id: p.doc._id }, upd);
     }
     log('Stock aggiornato.');
+
+    if (dolciDaTogliere.length) {
+      await colDolci.deleteMany({ _id: { $in: dolciDaTogliere.map(d => d._id) } });
+      await db.collection('settings').updateOne({ _id: 'fidelity' },
+        { $pull: { selectedIds: { $in: dolciDaTogliere.map(d => String(d._id)) } } });
+    }
+    for (const x of dolciDaRinominare) await colDolci.updateOne({ _id: x.d._id }, { $set: { nome: x.nome } });
+    if (dolciDaAggiungere.length)
+      await colDolci.insertMany(dolciDaAggiungere.map(nome => ({ nome, createdAt: new Date() })));
+    log('Dolci Fidelity aggiornati.');
     return { stockPiano, backupFile };
   } finally {
     await client.close();

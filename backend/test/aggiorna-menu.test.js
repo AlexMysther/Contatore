@@ -20,6 +20,11 @@ before(async () => {
     { name: 'Besciamella', categoria: 'ingrediente', prodotti_legati: ['Frittatina Classica'] },
     { name: 'Frittatina Classica', categoria: 'antipasto' },
   ]);
+  const vecchi = await mock.db.collection('dolci').insertMany([
+    { nome: 'Sorbetto di Limone' }, { nome: 'Cannolo Siciliano' }, { nome: 'Tiramisù' }, { nome: 'Pastiera Napoletana' },
+  ]);
+  await mock.db.collection('settings').insertOne({ _id: 'fidelity', numSlots: 6,
+    selectedIds: [String(vecchi.insertedIds[0]), String(vecchi.insertedIds[1]), String(vecchi.insertedIds[2])] });
   await mock.db.collection('prodotti').insertMany([
     { name: 'Würstel', count: 0, categoria: 'ingrediente', prodotti_legati: ['Margherita Würstel'] },
     { name: 'Caciocavallo', count: 1, categoria: 'ingrediente', prodotti_legati: ['Tagliere da Condividere', 'Calabria'] },
@@ -54,6 +59,8 @@ test('--apply migra catalogo e stock con backup', async () => {
 
   const cat = await mock.db.collection('prodotti_disponibili').find().toArray();
   assert.equal(cat.length, 79);
+  assert.deepEqual(cat.find(x => x.name === 'Fior di latte').prodotti_legati.slice(-2),
+    ['Frittatina classica', 'Baciata cotto e fior di latte']);
   assert.ok(!cat.some(x => x.name === 'Besciamella'));
 
   const stock = Object.fromEntries((await mock.db.collection('prodotti').find().toArray()).map(x => [x.name, x]));
@@ -67,11 +74,19 @@ test('--apply migra catalogo e stock con backup', async () => {
   assert.equal(stock['Ricotta vaccina'].count, 5);                              // unita al vecchio cornicione
   assert.ok(stock['Ricotta vaccina'].prodotti_legati.some(p => p.startsWith('Cornicione ripieno')));
   assert.equal(stock['Cornicione ripieno di ricotta vaccina'], undefined);
-  assert.deepEqual(stock['Prosciutto cotto'].prodotti_legati, ['Capricciosa special', 'Frittatina classica']);
+  assert.deepEqual(stock['Prosciutto cotto'].prodotti_legati, ['Capricciosa special', 'Frittatina classica', 'Baciata cotto e fior di latte']);
   assert.equal(stock['Pepe nero'].count, 3);                                    // pepe unico
   assert.equal(stock['Pepe macinato'], undefined);
   assert.deepEqual(stock.Guanciale.prodotti_legati, ['Abruzzo', 'Basilicata', 'Insalata rustica']);
   assert.equal(stock.Guanciale.count, 3);
+
+  // dolci Fidelity: restano solo quelli del menu, le scelte valide si conservano
+  const dolci = await mock.db.collection('dolci').find().toArray();
+  assert.deepEqual(dolci.map(d => d.nome).sort(), ['Cannolo siciliano', 'Caprese', 'Cheesecake', 'Nuvole golose', 'Tiramisù']);
+  const fid = await mock.db.collection('settings').findOne({ _id: 'fidelity' });
+  const cannolo = dolci.find(d => d.nome === 'Cannolo siciliano');
+  assert.equal(String(cannolo._id), fid.selectedIds[0]);                        // stesso id, rinominato
+  assert.equal(fid.selectedIds.length, 2);                                      // Sorbetto tolto dalle scelte
   assert.equal(stock['Frittatina classica'].count, 5);                          // piatto contato direttamente
   assert.equal(stock['Frittatina classica'].prodotti_legati, undefined);
 });

@@ -152,6 +152,12 @@
 | Salame Napoli | Crocchè Napoli, Tagliere da condividere |
 | Zucchine fritte | Bruschetta con stracciatella pugliese e zucchine fritte |
 
+## Baciate
+| Ingrediente | Baciate |
+|---|---|
+| Fior di latte | Baciata cotto e fior di latte |
+| Prosciutto cotto | Baciata cotto e fior di latte |
+
 ## Insalate
 | Ingrediente | Insalate |
 |---|---|
