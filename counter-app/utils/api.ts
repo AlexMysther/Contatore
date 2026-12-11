@@ -1,4 +1,4 @@
-const API_BASE = 'https://contatore-production.up.railway.app';
+const API_BASE = 'http://localhost:3000';
 
 export function apiUrl(path: string) {
   return `${API_BASE}${path}`;
